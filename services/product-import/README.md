@@ -15,7 +15,7 @@ FastAPI service for creating webshop product import XML from a supplier product 
 5. Uploads image variants to `/images/products/`, uploads XML to the import folder, and calls the import endpoint with `updateonly=0` when uploads are enabled.
 6. Fetches the current product categories from the webshop and stores them in the persistent data directory.
 
-By default the service runs in dry-run mode, so it generates files locally without FTP or import API calls.
+By default the service runs in dry-run mode, so it generates temporary files locally without FTP or import API calls.
 
 ## Local Setup
 
@@ -40,7 +40,7 @@ docker compose up --build
 
 Open `http://127.0.0.1:8765`.
 
-Generated files are stored in `services/product-import/data` when using Docker Compose. The Compose project, service and image identities remain `product-import-service`; the directory rename must not create a second stack.
+Docker Compose persists category data in `services/product-import/data`. Each upload request uses an isolated temporary directory for original images, compressed variants, and XML, removed after success or failure, including dry runs. Preview creates no files; generated XML is returned in the API response. The Compose project, service and image identities remain `product-import-service`; the directory rename must not create a second stack.
 
 For Raspberry Pi/DietPi deployment, see [DEPLOY_DIETPI.md](DEPLOY_DIETPI.md).
 Existing installations must follow the [folder migration procedure](DEPLOY_DIETPI.md#existing-installation-folder-migration) to back up and transfer ignored `.env` and `data/` files before restarting.
@@ -108,7 +108,7 @@ rejects application-level failures even when the HTTP status is 200, and returns
 errors as structured data. A valid `IMPORT_RESULT` embedded in a response preamble is extracted,
 and an empty successful HTTP response is reported as accepted but unverified instead of as an XML
 parsing failure. DanDomain deletes the remote source XML from `images/ImportExport` after
-processing; the local copy remains in `data/xml` for troubleshooting.
+processing.
 
 ## Product Categories
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from xml.etree.ElementTree import ParseError
 
 from fastapi import FastAPI, HTTPException, Request
@@ -108,21 +109,29 @@ def preview_product(draft: ProductDraft) -> dict[str, object]:
 @app.post("/api/upload")
 def upload_product(draft: ProductDraft) -> dict[str, object]:
     try:
-        image_plan = prepare_product_images(draft.enabled_images, settings)
-        media = [MediaReference(public_url=image.media_url, alt_text=image.alt_text) for image in image_plan]
-        xml_text = build_product_xml(draft, media, settings)
-        xml_path = save_xml(xml_text, settings)
-        image_uploads = [
-            FileUpload(variant.local_path, settings.image_ftp_dir, variant.filename)
-            for image in image_plan
-            for variant in image.variants
-            if variant.local_path is not None
-        ]
-        upload_result = upload_product_import(xml_path, image_uploads, settings)
+        with TemporaryDirectory(prefix="product-import-") as work_dir:
+            request_settings = settings.model_copy(update={"data_dir": Path(work_dir)})
+            image_plan = prepare_product_images(draft.enabled_images, request_settings)
+            media = [MediaReference(public_url=image.media_url, alt_text=image.alt_text) for image in image_plan]
+            xml_text = build_product_xml(draft, media, request_settings)
+            xml_path = save_xml(xml_text, request_settings)
+            image_uploads = [
+                FileUpload(variant.local_path, request_settings.image_ftp_dir, variant.filename)
+                for image in image_plan
+                for variant in image.variants
+                if variant.local_path is not None
+            ]
+            upload_result = upload_product_import(xml_path, image_uploads, request_settings)
     except ValidationError as error:
         raise HTTPException(status_code=422, detail=error.errors()) from error
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error)) from error
+
+    for image in image_plan:
+        for variant in image.variants:
+            variant.local_path = None
+    if "xml_path" in upload_result:
+        upload_result["xml_path"] = None
 
     return {
         "xml": xml_text,

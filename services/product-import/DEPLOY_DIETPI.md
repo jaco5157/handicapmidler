@@ -192,12 +192,6 @@ Use Tailscale Serve, not Tailscale Funnel. Serve is private to your tailnet; Fun
 
 Open the service from an allowed Tailscale device and log in with `AUTH_USERNAME` and the password used to generate `AUTH_PASSWORD_HASH`.
 
-The generated XML and image files are persisted in:
-
-```text
-services/product-import/data
-```
-
 ## 8. Update the deployment
 
 ```bash
