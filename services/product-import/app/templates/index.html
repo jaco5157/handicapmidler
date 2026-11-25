@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Produktimport</title>
-    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="/static/styles.css?v={{ asset_version }}" />
   </head>
   <body>
     <main class="app-shell">
@@ -76,6 +76,27 @@
                   </tr>
                 </thead>
                 <tbody id="image-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="band" aria-labelledby="pdf-heading">
+            <div class="section-row">
+              <h2 id="pdf-heading">PDF-filer</h2>
+              <span id="pdf-count" class="status-pill" aria-live="polite">0 / 3</span>
+            </div>
+            <p id="pdf-empty" class="section-help">Ingen PDF-filer</p>
+            <div id="pdf-table-wrap" class="table-wrap" hidden>
+              <table class="pdf-table">
+                <thead>
+                  <tr>
+                    <th>Rækkefølge</th>
+                    <th>Dokument</th>
+                    <th>Etiket</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="pdf-rows"></tbody>
               </table>
             </div>
           </section>
@@ -207,6 +228,23 @@
       </tr>
     </template>
 
+    <template id="pdf-row-template">
+      <tr class="pdf-row">
+        <td>
+          <div class="pdf-order-controls">
+            <button type="button" class="secondary order-pdf-up" title="Flyt PDF op" aria-label="Flyt PDF op">↑</button>
+            <button type="button" class="secondary order-pdf-down" title="Flyt PDF ned" aria-label="Flyt PDF ned">↓</button>
+          </div>
+        </td>
+        <td><a class="pdf-link" target="_blank" rel="noopener noreferrer"></a></td>
+        <td>
+          <input class="pdf-source" type="hidden" />
+          <input class="pdf-label" aria-label="PDF-etiket" />
+        </td>
+        <td><button type="button" class="icon-button remove-row" aria-label="Fjern PDF">Fjern</button></td>
+      </tr>
+    </template>
+
     <template id="spec-row-template">
       <tr class="spec-row">
         <td>
@@ -221,6 +259,6 @@
       </tr>
     </template>
 
-    <script src="/static/product_form.js"></script>
+    <script src="/static/product_form.js?v={{ asset_version }}"></script>
   </body>
 </html>

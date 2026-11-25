@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 
 from app.config import Settings
 from app.models import MediaReference, ProductDraft, SpecRow
+from app.services.pdfs import build_pdf_plan
 
 
 def build_specs_table(specs: list[SpecRow]) -> str | None:
@@ -35,6 +36,13 @@ def build_product_xml(draft: ProductDraft, media: list[MediaReference], settings
     _sub_element(general, "PROD_NAME", draft.product_name)
     _sub_element(general, "PROD_MIN_BUY", "1")
     _sub_element(general, "PROD_PHOTO_URL", primary_image_url)
+    pdf_plan = build_pdf_plan(draft.pdfs, draft.product_number, settings.pdf_public_url_prefix)
+    for index, pdf in enumerate(pdf_plan, start=1):
+        suffix = "" if index == 1 else f"_{index}"
+        _sub_element(general, f"PROD_PDF_URL{suffix}", pdf.public_url)
+    for index, pdf in enumerate(pdf_plan, start=1):
+        suffix = "" if index == 1 else f"_{index}"
+        _sub_element(general, f"PROD_PDF_URL_TEXT{suffix}", pdf.label)
     if media:
         _sub_element(general, "PROD_PICTURE_ALT_TEXT", media[0].alt_text)
 

@@ -1,7 +1,9 @@
 from xml.etree import ElementTree as ET
 
+import pytest
+
 from app.config import Settings
-from app.models import MediaReference, ProductDraft, ProductImageInput, SpecRow
+from app.models import MediaReference, ProductDraft, ProductImageInput, ProductPDF, SpecRow
 from app.services.xml_builder import build_product_xml, build_specs_table
 
 
@@ -80,3 +82,26 @@ def test_build_product_xml_omits_desc_long_2_when_specs_are_empty():
     root = ET.fromstring(xml_text)
 
     assert root.find("ELEMENTS/PRODUCT/DESCRIPTION/DESC_LONG_2") is None
+
+
+@pytest.mark.parametrize("pdf_count", [0, 1, 2, 3, 4])
+def test_build_product_xml_maps_first_three_pdfs_to_local_urls(pdf_count):
+    draft = make_draft(pdfs=[
+        ProductPDF(source_url=f"https://supplier.example/manual-{index}.pdf", label=f"Manual & test {index}")
+        for index in range(pdf_count)
+    ])
+    settings = Settings(_env_file=None, pdf_public_url_prefix="/files/manuals/")
+
+    root = ET.fromstring(build_product_xml(draft, [], settings))
+    general = root.find("ELEMENTS/PRODUCT/GENERAL")
+
+    for index in range(1, 4):
+        suffix = "" if index == 1 else f"_{index}"
+        if index <= pdf_count:
+            assert general.findtext(f"PROD_PDF_URL{suffix}") == f"/files/manuals/302040-pdf-{index}.pdf"
+            assert general.findtext(f"PROD_PDF_URL_TEXT{suffix}") == f"Manual & test {index - 1}"
+        else:
+            assert general.find(f"PROD_PDF_URL{suffix}") is None
+            assert general.find(f"PROD_PDF_URL_TEXT{suffix}") is None
+    assert general.find("PROD_PDF_URL_4") is None
+    assert general.find("PROD_PDF_URL_TEXT_4") is None

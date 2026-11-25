@@ -1,21 +1,18 @@
 from __future__ import annotations
 
-import ipaddress
 import shutil
-import socket
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
-import requests
 from PIL import Image, ImageChops
 
 from app.config import Settings
 from app.models import ProductImageInput
+from app.services.downloads import get_public_download_response, write_limited_response
 from app.utils import normalize_filename_base
 
-MAX_IMAGE_DOWNLOAD_REDIRECTS = 3
 ALLOWED_IMAGE_CONTENT_TYPES = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -108,13 +105,13 @@ def download_image(
     max_download_bytes: int = 10_000_000,
 ) -> Path:
     target_dir.mkdir(parents=True, exist_ok=True)
-    response = _get_public_image_response(url, timeout_seconds)
+    response = get_public_download_response(url, timeout_seconds)
     try:
         response.raise_for_status()
         final_url = getattr(response, "url", None) or url
         extension = _supported_image_extension(final_url, response.headers.get("content-type"))
         target_path = target_dir / f"{normalize_filename_base(filename_base)}{extension}"
-        _write_limited_response(response, target_path, max_download_bytes)
+        write_limited_response(response, target_path, max_download_bytes)
     finally:
         response.close()
 
@@ -215,65 +212,6 @@ def _resize_long_edge(image: Image.Image, long_edge: int) -> Image.Image:
     return image.resize(new_size, Image.Resampling.LANCZOS)
 
 
-def _get_public_image_response(url: str, timeout_seconds: int) -> requests.Response:
-    current_url = url
-    for redirect_count in range(MAX_IMAGE_DOWNLOAD_REDIRECTS + 1):
-        _ensure_public_http_url(current_url)
-        response = requests.get(current_url, timeout=timeout_seconds, stream=True, allow_redirects=False)
-        if not response.is_redirect:
-            return response
-
-        if redirect_count == MAX_IMAGE_DOWNLOAD_REDIRECTS:
-            response.close()
-            break
-
-        redirect_location = response.headers.get("location")
-        response.close()
-        if not redirect_location:
-            raise ValueError("Billed-URL'en viderestillede uden en Location-header.")
-        current_url = urljoin(current_url, redirect_location)
-
-    raise ValueError("Billed-URL'en viderestillede for mange gange.")
-
-
-def _ensure_public_http_url(url: str) -> None:
-    parsed_url = urlparse(url)
-    if parsed_url.scheme not in {"http", "https"}:
-        raise ValueError("Billed-URL'en skal bruge http eller https.")
-    if not parsed_url.hostname:
-        raise ValueError("Billed-URL'en skal indeholde et værtsnavn.")
-
-    try:
-        port = parsed_url.port or (443 if parsed_url.scheme == "https" else 80)
-    except ValueError as error:
-        raise ValueError("Billed-URL'en indeholder en ugyldig port.") from error
-
-    try:
-        address_infos = socket.getaddrinfo(parsed_url.hostname, port, type=socket.SOCK_STREAM)
-    except socket.gaierror as error:
-        raise ValueError("Billed-URL'ens værtsnavn kunne ikke slås op.") from error
-
-    if not address_infos:
-        raise ValueError("Billed-URL'ens værtsnavn blev ikke opløst til en adresse.")
-
-    for address_info in address_infos:
-        ip_address = ipaddress.ip_address(address_info[4][0])
-        if _is_blocked_download_ip(ip_address):
-            raise ValueError("Billed-URL'en skal pege på en offentlig internetadresse.")
-
-
-def _is_blocked_download_ip(ip_address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    return (
-        not ip_address.is_global
-        or ip_address.is_loopback
-        or ip_address.is_link_local
-        or ip_address.is_multicast
-        or ip_address.is_private
-        or ip_address.is_reserved
-        or ip_address.is_unspecified
-    )
-
-
 def _supported_image_extension(url: str, content_type: str | None) -> str:
     normalized_content_type = _normalize_content_type(content_type)
     if normalized_content_type:
@@ -286,31 +224,6 @@ def _supported_image_extension(url: str, content_type: str | None) -> str:
     if extension:
         return extension
     raise ValueError("Billedsvaret skal indeholde en understøttet billedtype eller filendelse.")
-
-
-def _write_limited_response(response: requests.Response, target_path: Path, max_download_bytes: int) -> None:
-    content_length = response.headers.get("content-length")
-    if content_length:
-        try:
-            declared_size = int(content_length)
-        except ValueError:
-            declared_size = 0
-        if declared_size > max_download_bytes:
-            raise ValueError(f"Billedet overskrider grænsen på {max_download_bytes} byte.")
-
-    bytes_written = 0
-    try:
-        with target_path.open("wb") as file_handle:
-            for chunk in response.iter_content(chunk_size=64 * 1024):
-                if not chunk:
-                    continue
-                bytes_written += len(chunk)
-                if bytes_written > max_download_bytes:
-                    raise ValueError(f"Billedet overskrider grænsen på {max_download_bytes} byte.")
-                file_handle.write(chunk)
-    except Exception:
-        target_path.unlink(missing_ok=True)
-        raise
 
 
 def _normalize_content_type(content_type: str | None) -> str | None:

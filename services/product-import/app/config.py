@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     image_ftp_dir: str = "/images/products/"
     image_public_url_prefix: str = "/images/products/"
+    pdf_ftp_dir: str = "/files/"
+    pdf_public_url_prefix: str = "/files/"
     xml_ftp_dir: str = "/images/ImportExport/Products/Updated/"
     xml_file_name: str = "document.xml"
     xml_import_file_param: str = "Products/Updated/document.xml"
@@ -51,6 +53,7 @@ class Settings(BaseSettings):
 
     request_timeout_seconds: int = 30
     image_download_max_bytes: int = 10_000_000
+    pdf_download_max_bytes: int = 25_000_000
 
     def ensure_data_dirs(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)

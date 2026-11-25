@@ -2,7 +2,7 @@ import socket
 
 import pytest
 from app.models import ProductImageInput
-from app.services import images
+from app.services import downloads
 from app.services.images import build_image_plan, compress_with_pillow, download_image
 from app.utils import ensure_unique_filename_bases, suggest_image_name, suggest_product_image_names
 from PIL import Image
@@ -112,7 +112,7 @@ def test_compress_with_pillow_writes_four_jpg_variants(tmp_path):
 def test_download_image_writes_supported_public_image(monkeypatch, tmp_path):
     _mock_dns(monkeypatch, "8.8.8.8")
     response = FakeImageResponse(chunks=[b"image", b"-bytes"], headers={"content-type": "image/jpeg"})
-    monkeypatch.setattr(images.requests, "get", lambda *args, **kwargs: response)
+    monkeypatch.setattr(downloads.requests, "get", lambda *args, **kwargs: response)
 
     image_path = download_image("https://example.com/image", tmp_path, "Badestol", timeout_seconds=1, max_download_bytes=20)
 
@@ -123,7 +123,7 @@ def test_download_image_writes_supported_public_image(monkeypatch, tmp_path):
 
 def test_download_image_rejects_private_ip_addresses(monkeypatch, tmp_path):
     _mock_dns(monkeypatch, "127.0.0.1")
-    monkeypatch.setattr(images.requests, "get", lambda *args, **kwargs: pytest.fail("request should not be sent"))
+    monkeypatch.setattr(downloads.requests, "get", lambda *args, **kwargs: pytest.fail("request should not be sent"))
 
     with pytest.raises(ValueError, match="offentlig internetadresse"):
         download_image("https://example.com/image.jpg", tmp_path, "Badestol", timeout_seconds=1)
@@ -132,7 +132,7 @@ def test_download_image_rejects_private_ip_addresses(monkeypatch, tmp_path):
 def test_download_image_rejects_unsupported_content_type(monkeypatch, tmp_path):
     _mock_dns(monkeypatch, "8.8.8.8")
     response = FakeImageResponse(headers={"content-type": "text/html"})
-    monkeypatch.setattr(images.requests, "get", lambda *args, **kwargs: response)
+    monkeypatch.setattr(downloads.requests, "get", lambda *args, **kwargs: response)
 
     with pytest.raises(ValueError, match="understøttet billedtype"):
         download_image("https://example.com/image.jpg", tmp_path, "Badestol", timeout_seconds=1)
@@ -141,7 +141,7 @@ def test_download_image_rejects_unsupported_content_type(monkeypatch, tmp_path):
 def test_download_image_rejects_oversized_response(monkeypatch, tmp_path):
     _mock_dns(monkeypatch, "8.8.8.8")
     response = FakeImageResponse(headers={"content-type": "image/jpeg", "content-length": "21"})
-    monkeypatch.setattr(images.requests, "get", lambda *args, **kwargs: response)
+    monkeypatch.setattr(downloads.requests, "get", lambda *args, **kwargs: response)
 
     with pytest.raises(ValueError, match="grænsen på .* byte"):
         download_image("https://example.com/image.jpg", tmp_path, "Badestol", timeout_seconds=1, max_download_bytes=20)
@@ -151,7 +151,7 @@ def test_download_image_rejects_oversized_response(monkeypatch, tmp_path):
 
 def _mock_dns(monkeypatch, ip_address):
     monkeypatch.setattr(
-        images.socket,
+        downloads.socket,
         "getaddrinfo",
         lambda host, port, type=socket.SOCK_STREAM: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip_address, port))],
     )

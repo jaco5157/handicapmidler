@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.models import ProductDraft, ProductImageInput
+from app.models import ProductDraft, ProductImageInput, ProductPDF
 
 
 def make_draft(**overrides):
@@ -29,6 +29,18 @@ def test_product_draft_accepts_alphanumeric_product_number():
     draft = make_draft(product_number="DF-240")
 
     assert draft.product_number == "DF-240"
+
+
+def test_product_draft_preserves_pdf_urls_and_labels():
+    draft = make_draft(pdfs=[{"source_url": " https://example.com/manual.pdf ", "label": " Manual & test "}])
+
+    assert draft.pdfs == [ProductPDF(source_url="https://example.com/manual.pdf", label="Manual & test")]
+
+
+@pytest.mark.parametrize("source_url", ["file:///manual.pdf", "ftp://example.com/manual.pdf", ""])
+def test_product_pdf_requires_http_url(source_url):
+    with pytest.raises(ValidationError):
+        ProductPDF(source_url=source_url, label="Manual")
 
 
 def test_product_draft_strips_optional_custom_product_url():

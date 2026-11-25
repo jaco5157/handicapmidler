@@ -84,3 +84,67 @@ def test_scrape_wraps_network_errors(monkeypatch):
 
     with pytest.raises(MobilexScrapeError, match="Mobilex-produktsiden kunne ikke hentes"):
         scrape_mobilex_product_page(PRODUCT_URL, Settings())
+
+
+@pytest.mark.parametrize("section_attribute", ['class="specs"', 'id="specs"'])
+@pytest.mark.parametrize("pdf_count", [0, 1, 3, 4])
+def test_scrape_collects_first_three_specs_pdfs(monkeypatch, section_attribute, pdf_count):
+  links = [
+    ("/files/manual.pdf?download=1", "Brugsanvisning"),
+    ("https://cdn.mobilex.dk/files/certificate.PDF", "CE & test"),
+    ("../../files/datasheet.pdf", "Datablad"),
+    ("/files/extra.pdf", "Ekstra"),
+  ]
+  specs_html = f'<div {section_attribute}>'
+  specs_html += '<a href="/files/photo.jpg">Photo</a>'
+  specs_html += "".join(
+    f'<a href="{source_url}"><span>{label}</span></a>'
+    for source_url, label in links[:pdf_count]
+  )
+  specs_html += '</div><a href="/files/unrelated.pdf">Unrelated</a>'
+  session = MagicMock()
+  session.get.side_effect = [
+    _response(PAGE_HTML.replace("</html>", specs_html + "</html>")),
+    _response(FULLSCREEN_HTML),
+  ]
+  monkeypatch.setattr(mobilex, "_session", session)
+
+  product = scrape_mobilex_product_page(PRODUCT_URL, Settings())
+
+  expected_urls = [
+    "https://mobilex.dk/files/manual.pdf?download=1",
+    "https://cdn.mobilex.dk/files/certificate.PDF",
+    "https://mobilex.dk/files/datasheet.pdf",
+  ]
+  assert [pdf.source_url for pdf in product.pdfs] == expected_urls[:pdf_count]
+  assert [pdf.label for pdf in product.pdfs] == [label for _, label in links[:3]][:pdf_count]
+
+
+def test_scrape_uses_specs_row_label_instead_of_link_title(monkeypatch):
+  specs_html = """
+  <section class="specs bg-white"><table class="specs"><tbody>
+    <tr><td><label>Brochure</label></td>
+      <td><a href="/files/brochure.pdf">Brochure rollatorer</a></td></tr>
+    <tr><td><label>Brugervejledning</label></td>
+      <td><a href="/files/manual.pdf">Impala Brugervejledning</a></td></tr>
+    <tr><td><label>CE konformitetserklæring</label></td>
+      <td><a href="/files/ce.pdf">CE Impala Rollator (312060-62)</a></td></tr>
+    <tr><td><label>Ekstra</label></td>
+      <td><a href="/files/extra.pdf">Extra download</a></td></tr>
+  </tbody></table></section>
+  """
+  session = MagicMock()
+  session.get.side_effect = [
+    _response(PAGE_HTML.replace("</html>", specs_html + "</html>")),
+    _response(FULLSCREEN_HTML),
+  ]
+  monkeypatch.setattr(mobilex, "_session", session)
+
+  product = scrape_mobilex_product_page(PRODUCT_URL, Settings())
+
+  assert [pdf.label for pdf in product.pdfs] == ["Brochure", "Brugervejledning", "CE konformitetserklæring"]
+  assert [pdf.source_url for pdf in product.pdfs] == [
+    "https://mobilex.dk/files/brochure.pdf",
+    "https://mobilex.dk/files/manual.pdf",
+    "https://mobilex.dk/files/ce.pdf",
+  ]

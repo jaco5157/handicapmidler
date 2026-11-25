@@ -37,12 +37,30 @@ class ScrapedImage(BaseModel):
     enabled: bool = True
 
 
+class ProductPDF(BaseModel):
+    source_url: str
+    label: str = ""
+
+    @field_validator("source_url", "label", mode="before")
+    @classmethod
+    def strip_string(cls, value: object) -> str:
+        return str(value or "").strip()
+
+    @field_validator("source_url")
+    @classmethod
+    def validate_url(cls, value: str) -> str:
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("PDF-URL'er skal begynde med http:// eller https://")
+        return value
+
+
 class ScrapedProduct(BaseModel):
     source_url: str
     product_name: str = ""
     hmi_number: str | None = None
     product_number: str | None = None
     images: list[ScrapedImage] = Field(default_factory=list)
+    pdfs: list[ProductPDF] = Field(default_factory=list)
 
 
 class SpecRow(BaseModel):
@@ -86,6 +104,7 @@ class ProductDraft(BaseModel):
     long_description: str = ""
     specs: list[SpecRow] = Field(default_factory=list)
     images: list[ProductImageInput] = Field(default_factory=list)
+    pdfs: list[ProductPDF] = Field(default_factory=list)
 
     @field_validator(
         "product_name",

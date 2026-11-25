@@ -37,7 +37,13 @@ def save_xml(xml_text: str, settings: Settings) -> Path:
     return xml_path
 
 
-def upload_product_import(xml_path: Path, image_uploads: list[FileUpload], settings: Settings) -> dict[str, object]:
+def upload_product_import(
+    xml_path: Path,
+    image_uploads: list[FileUpload],
+    settings: Settings,
+    pdf_uploads: list[FileUpload] | None = None,
+) -> dict[str, object]:
+    pdf_uploads = pdf_uploads or []
     xml_upload = FileUpload(xml_path, settings.xml_ftp_dir, xml_path.name)
     import_file_param = _import_file_param(settings, xml_upload.remote_name)
     if not settings.upload_enabled:
@@ -46,13 +52,14 @@ def upload_product_import(xml_path: Path, image_uploads: list[FileUpload], setti
             "message": "Upload er deaktiveret. Filerne blev kun genereret lokalt.",
             "xml_path": str(xml_path),
             "planned_image_uploads": [upload.remote_path() for upload in image_uploads],
+            "planned_pdf_uploads": [upload.remote_path() for upload in pdf_uploads],
             "planned_xml_upload": xml_upload.remote_path(),
             "planned_import_url": _build_import_url(settings, import_file_param),
         }
 
     settings.require_upload_config()
     with _ftp_client(settings) as ftp:
-        for upload in [*image_uploads, xml_upload]:
+        for upload in [*image_uploads, *pdf_uploads, xml_upload]:
             _upload_file(ftp, upload)
 
     response = requests.post(
@@ -77,9 +84,12 @@ def upload_product_import(xml_path: Path, image_uploads: list[FileUpload], setti
             f"{_response_text(response.content)}"
         ) from error
     message = "Billeder og XML blev uploadet, og DanDomain-importen blev gennemført."
+    if pdf_uploads:
+        message = "Billeder, PDF-filer og XML blev uploadet, og DanDomain-importen blev gennemført."
     if not import_result["response_verified"]:
+        uploaded_files = "Billeder, PDF-filer og XML" if pdf_uploads else "Billeder og XML"
         message = (
-            "Billeder og XML blev uploadet, og DanDomain accepterede importanmodningen, "
+            f"{uploaded_files} blev uploadet, og DanDomain accepterede importanmodningen, "
             "men returnerede ingen resultatoplysninger."
         )
 
@@ -87,6 +97,7 @@ def upload_product_import(xml_path: Path, image_uploads: list[FileUpload], setti
         "dry_run": False,
         "message": message,
         "image_uploads": [upload.remote_path() for upload in image_uploads],
+        "pdf_uploads": [upload.remote_path() for upload in pdf_uploads],
         "xml_upload": xml_upload.remote_path(),
         "import_response_status": response.status_code,
         "import_response_text": response.text,

@@ -7,11 +7,12 @@ import pytest
 import requests
 
 from app.config import Settings
-from app.models import ProductImageInput
+from app.models import ProductImageInput, ProductPDF
 from app.security import hash_password
 from app.services import import_client
 from app.services.images import build_image_plan
 from app.services.import_client import DanDomainImportError, FileUpload, save_xml, upload_product_import
+from app.services.pdfs import build_pdf_plan
 
 
 SUCCESS_RESPONSE = b"""\
@@ -203,7 +204,7 @@ def test_save_xml_uses_a_unique_file_for_each_request(tmp_path: Path):
     assert second_path.read_text(encoding="utf-8") == "<SECOND/>"
 
 
-@pytest.mark.parametrize("failure_stage", [None, "images", "upload"])
+@pytest.mark.parametrize("failure_stage", [None, "images", "pdfs", "upload"])
 @pytest.mark.parametrize("upload_enabled", [False, True])
 def test_upload_endpoint_cleans_generated_files(monkeypatch, tmp_path: Path, failure_stage, upload_enabled):
     settings = make_settings(
@@ -244,29 +245,56 @@ def test_upload_endpoint_cleans_generated_files(monkeypatch, tmp_path: Path, fai
             generated_paths.append(variant.local_path)
         return plans
 
-    def fake_upload(xml_path, image_uploads, request_settings):
+    def fake_prepare_pdfs(pdfs, product_number, request_settings):
+        plans = build_pdf_plan(pdfs, product_number, request_settings.pdf_public_url_prefix)
+        for plan in plans:
+            plan.local_path = request_settings.data_dir / "pdfs" / plan.filename
+            plan.local_path.parent.mkdir(parents=True, exist_ok=True)
+            plan.local_path.write_bytes(b"%PDF-1.7\nPDF content")
+            generated_paths.append(plan.local_path)
+        if failure_stage == "pdfs":
+            raise RuntimeError("PDF preparation failed")
+        return plans
+
+    def fake_upload(xml_path, image_uploads, request_settings, pdf_uploads=None):
         generated_paths.append(xml_path)
         assert xml_path.read_text(encoding="utf-8") == "<PRODUCT_EXPORT/>"
         assert len(image_uploads) == 4
+        assert len(pdf_uploads) == 1
+        assert pdf_uploads[0].remote_path() == "/files/df-240-pdf-1.pdf"
         assert all(path.is_file() for path in generated_paths)
         if failure_stage == "upload":
             raise RuntimeError("Upload failed")
-        return upload_product_import(xml_path, image_uploads, request_settings)
+        return upload_product_import(xml_path, image_uploads, request_settings, pdf_uploads=pdf_uploads)
 
     monkeypatch.setattr(main, "prepare_product_images", fake_prepare_images)
+    monkeypatch.setattr(main, "prepare_product_pdfs", fake_prepare_pdfs)
     monkeypatch.setattr(main, "build_product_xml", lambda *args: "<PRODUCT_EXPORT/>")
     monkeypatch.setattr(main, "upload_product_import", fake_upload)
 
+    draft = Mock(
+        enabled_images=[],
+        product_number="DF-240",
+        pdfs=[ProductPDF(source_url="https://example.com/manual.pdf", label="Manual")],
+    )
     if failure_stage:
         with pytest.raises(main.HTTPException, match="failed"):
-            main.upload_product(Mock(enabled_images=[]))
+            main.upload_product(draft)
     else:
-        result = main.upload_product(Mock(enabled_images=[]))
+        result = main.upload_product(draft)
         assert result["xml"] == "<PRODUCT_EXPORT/>"
         assert result["upload"]["dry_run"] is (not upload_enabled)
         assert result["upload"].get("xml_path") is None
         assert all(variant["local_path"] is None for image in result["media"] for variant in image["variants"])
-        assert len(fake_ftp.uploads) == (5 if upload_enabled else 0)
+        assert result["pdfs"][0]["public_url"] == "/files/df-240-pdf-1.pdf"
+        assert result["pdfs"][0]["local_path"] is None
+        if upload_enabled:
+            assert len(fake_ftp.uploads) == 6
+            assert fake_ftp.uploads[-2] == ("STOR df-240-pdf-1.pdf", b"%PDF-1.7\nPDF content")
+            assert result["upload"]["pdf_uploads"] == ["/files/df-240-pdf-1.pdf"]
+        else:
+            assert fake_ftp.uploads == []
+            assert result["upload"]["planned_pdf_uploads"] == ["/files/df-240-pdf-1.pdf"]
 
     assert generated_paths
     assert all(not path.exists() for path in generated_paths)
