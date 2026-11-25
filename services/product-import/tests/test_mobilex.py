@@ -86,6 +86,38 @@ def test_scrape_wraps_network_errors(monkeypatch):
         scrape_mobilex_product_page(PRODUCT_URL, Settings())
 
 
+@pytest.mark.parametrize("failure_stage", [None, "page", "fullscreen"])
+def test_scrape_clears_cookies_after_request_pair(monkeypatch, failure_stage):
+    session = MagicMock()
+    session.cookies = requests.cookies.RequestsCookieJar()
+
+    def get_response(url, **kwargs):
+      if url == PRODUCT_URL:
+        assert not session.cookies
+        session.cookies.set("supplier-session", "test-session")
+        if failure_stage == "page":
+          raise requests.Timeout("page timed out")
+        return _response(PAGE_HTML)
+
+      assert session.cookies.get("supplier-session") == "test-session"
+      session.cookies.set("fullscreen-session", "test-fullscreen")
+      if failure_stage == "fullscreen":
+        raise requests.Timeout("fullscreen timed out")
+      return _response(FULLSCREEN_HTML)
+
+    session.get.side_effect = get_response
+    monkeypatch.setattr(mobilex, "_session", session)
+
+    for attempt in range(2):
+      if failure_stage:
+        with pytest.raises(MobilexScrapeError, match="timed out"):
+          scrape_mobilex_product_page(PRODUCT_URL, Settings())
+      else:
+        product = scrape_mobilex_product_page(PRODUCT_URL, Settings())
+        assert len(product.images) == 2
+      assert not session.cookies
+
+
 @pytest.mark.parametrize("section_attribute", ['class="specs"', 'id="specs"'])
 @pytest.mark.parametrize("pdf_count", [0, 1, 3, 4])
 def test_scrape_collects_first_three_specs_pdfs(monkeypatch, section_attribute, pdf_count):

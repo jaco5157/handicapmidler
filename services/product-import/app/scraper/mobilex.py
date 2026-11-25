@@ -59,10 +59,13 @@ def scrape_mobilex_product_page(url: str, settings: Settings) -> ScrapedProduct:
         # Mobilex associates its full-screen response with the product-page session.
         # Serializing both requests lets subsequent scrapes reuse the TLS connection.
         with _session_lock:
-            page_response = _session.get(url, timeout=timeout)
-            page_response.raise_for_status()
-            page_html = page_response.text
-            image_urls = _fetch_fullscreen_images(url, page_html, timeout)
+            try:
+                page_response = _session.get(url, timeout=timeout)
+                page_response.raise_for_status()
+                page_html = page_response.text
+                image_urls = _fetch_fullscreen_images(url, page_html, timeout)
+            finally:
+                _session.cookies.clear()
     except requests.RequestException as error:
         raise MobilexScrapeError(f"Mobilex-produktsiden kunne ikke hentes: {error}") from error
 
