@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     request_timeout_seconds: int = 30
     image_download_max_bytes: int = 10_000_000
     pdf_download_max_bytes: int = 25_000_000
+    pdf_compression_enabled: bool = True
 
     def ensure_data_dirs(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)

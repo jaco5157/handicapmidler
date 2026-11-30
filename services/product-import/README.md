@@ -30,6 +30,9 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Open `http://127.0.0.1:8000`.
 
+Install Ghostscript separately for local runs (`gs` must be on `PATH`), or set
+`PDF_COMPRESSION_ENABLED=false` to upload PDFs unchanged.
+
 ## Docker
 
 ```bash
@@ -123,6 +126,13 @@ The downloaded file is validated before it replaces the current file and is stor
 The first three PDF links in the supplier's specs section are retained in page order. Their row labels (falling back to link text) map to `GENERAL/PROD_PDF_URL_TEXT`, `_2`, and `_3`; the corresponding `PROD_PDF_URL`, `_2`, and `_3` point to the uploaded files, never the supplier URLs. Files use product-specific names such as `df-240-pdf-1.pdf`.
 
 `PDF_FTP_DIR` is the remote upload directory and `PDF_PUBLIC_URL_PREFIX` is its matching webshop URL path. Both default to `/files/`. PDFs are uploaded before the XML import runs. Preview only plans their URLs and does not download or upload files.
+
+PDFs are compressed with Ghostscript's `/ebook` settings after download, before upload.
+The original is retained if the result is not smaller. Compression can reduce image quality
+and rewrite PDF features such as forms and digital signatures; set
+`PDF_COMPRESSION_ENABLED=false` to preserve original PDFs. Compression errors stop the upload
+and are reported rather than silently uploading an uncompressed file. The Docker image includes
+Ghostscript. The PDF download size limit still applies before compression.
 
 ## Download Safety
 

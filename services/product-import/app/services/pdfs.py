@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from app.config import Settings
 from app.models import ProductPDF
@@ -52,6 +54,8 @@ def prepare_product_pdfs(pdfs: list[ProductPDF], product_number: str, settings: 
             with target_path.open("rb") as file_handle:
                 if file_handle.read(5) != b"%PDF-":
                     raise ValueError("The downloaded file is not a PDF.")
+            if settings.pdf_compression_enabled:
+                compress_pdf(target_path)
             plan.local_path = target_path
         except Exception:
             target_path.unlink(missing_ok=True)
@@ -59,3 +63,41 @@ def prepare_product_pdfs(pdfs: list[ProductPDF], product_number: str, settings: 
         finally:
             response.close()
     return plans
+
+
+def compress_pdf(source_path: Path) -> None:
+    with TemporaryDirectory(prefix="pdf-compression-", dir=source_path.parent) as work_dir:
+        output_path = Path(work_dir) / "compressed.pdf"
+        try:
+            subprocess.run(
+                [
+                    "gs",
+                    "-q",
+                    "-dSAFER",
+                    "-dBATCH",
+                    "-dNOPAUSE",
+                    "-sDEVICE=pdfwrite",
+                    "-dPDFSETTINGS=/ebook",
+                    f"-sOutputFile={output_path}",
+                    str(source_path),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+        except FileNotFoundError as error:
+            raise RuntimeError("PDF compression requires Ghostscript (gs).") from error
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError("PDF compression timed out after 120 seconds.") from error
+        except subprocess.CalledProcessError as error:
+            details = (error.stderr or error.stdout or "Unknown Ghostscript error").strip()
+            raise RuntimeError(f"PDF compression failed: {details}") from error
+
+        if not output_path.is_file():
+            raise RuntimeError("PDF compression did not produce an output file.")
+        with output_path.open("rb") as file_handle:
+            if file_handle.read(5) != b"%PDF-":
+                raise RuntimeError("PDF compression produced an invalid PDF.")
+        if output_path.stat().st_size < source_path.stat().st_size:
+            output_path.replace(source_path)
