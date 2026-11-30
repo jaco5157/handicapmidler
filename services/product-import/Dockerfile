@@ -8,6 +8,7 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-dejavu-core \
+    ghostscript \
     libjpeg-turbo-progs \
     webp \
     ca-certificates \

@@ -4,18 +4,18 @@ FastAPI service for creating webshop product import XML from a supplier product 
 
 ## What It Does
 
-1. Scrapes title, HMI number, product number, and images from a Mobilex product URL.
-2. Lets the user edit product fields, SEO fields, image filenames/alt text, image order/primary image, descriptions, and specs.
+1. Scrapes title, HMI number, product number, images, and the first three PDF links in the specs section from a Mobilex product URL.
+2. Lets the user edit product fields, SEO fields, image filenames/alt text, image order/primary image, PDF labels/order, descriptions, and specs. PDFs can also be opened or removed from the form.
 3. Generates a webshop product XML file matching the existing [reference export](../../reference/dandomain/product-export-example.xml) structure.
 4. Downloads renamed images and creates the four webshop variants used by the [manual image tool](../../tools/image-prep/README.md):
    - `name-p.jpg`
    - `name.jpg`
    - `name-r.jpg`
    - `name-t.jpg`
-5. Uploads image variants to `/images/products/`, uploads XML to the import folder, and calls the import endpoint with `updateonly=0` when uploads are enabled.
+5. Uploads image variants to `/images/products/` and PDFs to `/files/`, uploads XML to the import folder, and calls the import endpoint with `updateonly=0` when uploads are enabled.
 6. Fetches the current product categories from the webshop and stores them in the persistent data directory.
 
-By default the service runs in dry-run mode, so it generates files locally without FTP or import API calls.
+By default the service runs in dry-run mode, so it generates temporary files locally without FTP or import API calls.
 
 ## Local Setup
 
@@ -30,6 +30,9 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Open `http://127.0.0.1:8000`.
 
+Install Ghostscript separately for local runs (`gs` must be on `PATH`), or set
+`PDF_COMPRESSION_ENABLED=false` to upload PDFs unchanged.
+
 ## Docker
 
 ```bash
@@ -40,7 +43,7 @@ docker compose up --build
 
 Open `http://127.0.0.1:8765`.
 
-Generated files are stored in `services/product-import/data` when using Docker Compose. The Compose project, service and image identities remain `product-import-service`; the directory rename must not create a second stack.
+Docker Compose persists category data in `services/product-import/data`. Each upload request uses an isolated temporary directory for original images, compressed variants, PDFs, and XML, removed after success or failure, including dry runs. Preview creates no files; generated XML is returned in the API response. The Compose project, service and image identities remain `product-import-service`; the directory rename must not create a second stack.
 
 For Raspberry Pi/DietPi deployment, see [DEPLOY_DIETPI.md](DEPLOY_DIETPI.md).
 Existing installations must follow the [folder migration procedure](DEPLOY_DIETPI.md#existing-installation-folder-migration) to back up and transfer ignored `.env` and `data/` files before restarting.
@@ -84,6 +87,8 @@ FTP_USERNAME=...
 FTP_PASSWORD=...
 IMAGE_FTP_DIR=/images/products/
 IMAGE_PUBLIC_URL_PREFIX=/images/products/
+PDF_FTP_DIR=/files/
+PDF_PUBLIC_URL_PREFIX=/files/
 XML_FTP_DIR=/images/ImportExport/Products/Updated/
 XML_IMPORT_FILE_PARAM=Products/Updated/document.xml
 UPLOAD_ENDPOINT=https://www.handicapmidler.dk/admin/modules/importexport/import_v6.aspx
@@ -108,7 +113,7 @@ rejects application-level failures even when the HTTP status is 200, and returns
 errors as structured data. A valid `IMPORT_RESULT` embedded in a response preamble is extracted,
 and an empty successful HTTP response is reported as accepted but unverified instead of as an XML
 parsing failure. DanDomain deletes the remote source XML from `images/ImportExport` after
-processing; the local copy remains in `data/xml` for troubleshooting.
+processing.
 
 ## Product Categories
 
@@ -116,9 +121,22 @@ Use **Fetch latest** beside the product category field after deployment and when
 
 The downloaded file is validated before it replaces the current file and is stored as `data/categories.xml`. The `data` directory is mounted at `/app/data` by Docker Compose, so categories survive image rebuilds and container replacement until **Fetch latest** is used again. The persistent `data` directory is excluded from Git. The existing root `categories.xml` remains a tracked fallback for local runs.
 
-## Image Download Safety
+## PDF Documents
 
-Uploaded product drafts contain image URLs. The service only downloads `http` and `https` image URLs that resolve to public internet addresses, rejects unsupported content types, and limits image downloads with `IMAGE_DOWNLOAD_MAX_BYTES`.
+The first three PDF links in the supplier's specs section are retained in page order. Their row labels (falling back to link text) map to `GENERAL/PROD_PDF_URL_TEXT`, `_2`, and `_3`; the corresponding `PROD_PDF_URL`, `_2`, and `_3` point to the uploaded files, never the supplier URLs. Files use product-specific names such as `df-240-pdf-1.pdf`.
+
+`PDF_FTP_DIR` is the remote upload directory and `PDF_PUBLIC_URL_PREFIX` is its matching webshop URL path. Both default to `/files/`. PDFs are uploaded before the XML import runs. Preview only plans their URLs and does not download or upload files.
+
+PDFs are compressed with Ghostscript's `/ebook` settings after download, before upload.
+The original is retained if the result is not smaller. Compression can reduce image quality
+and rewrite PDF features such as forms and digital signatures; set
+`PDF_COMPRESSION_ENABLED=false` to preserve original PDFs. Compression errors stop the upload
+and are reported rather than silently uploading an uncompressed file. The Docker image includes
+Ghostscript. The PDF download size limit still applies before compression.
+
+## Download Safety
+
+The service only downloads `http` and `https` URLs that resolve to public internet addresses, including redirects. It rejects unsupported content types and validates the PDF signature. Downloads are limited by `IMAGE_DOWNLOAD_MAX_BYTES` (10 MB) and `PDF_DOWNLOAD_MAX_BYTES` (25 MB).
 
 ## Image Compression
 

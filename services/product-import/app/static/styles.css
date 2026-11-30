@@ -121,6 +121,7 @@ h2 {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
+  min-width: 0;
 }
 
 .band {
@@ -362,11 +363,32 @@ td:last-child {
   width: 90px;
 }
 
+.pdf-table {
+  min-width: 500px;
+}
+
+.pdf-table th:first-child,
+.pdf-table td:first-child {
+  width: 82px;
+}
+
+.pdf-table th:nth-child(2),
+.pdf-table td:nth-child(2) {
+  width: auto;
+}
+
+.pdf-link {
+  color: var(--accent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .image-row.is-primary {
   background: #f1f8f5;
 }
 
 .image-row,
+.pdf-row,
 .spec-row {
   position: relative;
   will-change: transform;
@@ -374,6 +396,8 @@ td:last-child {
 
 .image-row.moved-up > td,
 .image-row.moved-down > td,
+.pdf-row.moved-up > td,
+.pdf-row.moved-down > td,
 .spec-row.moved-up > td,
 .spec-row.moved-down > td {
   animation-duration: 650ms;
@@ -381,11 +405,13 @@ td:last-child {
 }
 
 .image-row.moved-up > td,
+.pdf-row.moved-up > td,
 .spec-row.moved-up > td {
   animation-name: table-row-moved-up;
 }
 
 .image-row.moved-down > td,
+.pdf-row.moved-down > td,
 .spec-row.moved-down > td {
   animation-name: table-row-moved-down;
 }
@@ -420,12 +446,14 @@ td:last-child {
 }
 
 .image-order-controls,
+.pdf-order-controls,
 .spec-order-controls {
   display: flex;
   gap: 4px;
 }
 
 .image-order-controls button,
+.pdf-order-controls button,
 .spec-order-controls button {
   min-height: 30px;
   padding: 0;
@@ -435,6 +463,8 @@ td:last-child {
 @media (prefers-reduced-motion: reduce) {
   .image-row,
   .image-row > td,
+  .pdf-row,
+  .pdf-row > td,
   .spec-row,
   .spec-row > td {
     animation: none !important;

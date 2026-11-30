@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from threading import Lock
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -10,7 +10,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from app.config import Settings
-from app.models import ScrapedImage, ScrapedProduct
+from app.models import ProductPDF, ScrapedImage, ScrapedProduct
 from app.utils import (
     dedupe_preserving_order,
     extract_first_number,
@@ -59,10 +59,13 @@ def scrape_mobilex_product_page(url: str, settings: Settings) -> ScrapedProduct:
         # Mobilex associates its full-screen response with the product-page session.
         # Serializing both requests lets subsequent scrapes reuse the TLS connection.
         with _session_lock:
-            page_response = _session.get(url, timeout=timeout)
-            page_response.raise_for_status()
-            page_html = page_response.text
-            image_urls = _fetch_fullscreen_images(url, page_html, timeout)
+            try:
+                page_response = _session.get(url, timeout=timeout)
+                page_response.raise_for_status()
+                page_html = page_response.text
+                image_urls = _fetch_fullscreen_images(url, page_html, timeout)
+            finally:
+                _session.cookies.clear()
     except requests.RequestException as error:
         raise MobilexScrapeError(f"Mobilex-produktsiden kunne ikke hentes: {error}") from error
 
@@ -93,7 +96,26 @@ def scrape_mobilex_product_page(url: str, settings: Settings) -> ScrapedProduct:
         hmi_number=extract_first_number(hmi_text),
         product_number=product_number,
         images=images,
+        pdfs=_collect_pdfs(page, url),
     )
+
+
+def _collect_pdfs(page: BeautifulSoup, base_url: str) -> list[ProductPDF]:
+    pdfs = []
+    for link in page.select(".specs a[href], #specs a[href]"):
+        href = link.get("href")
+        if not isinstance(href, str):
+            continue
+        source_url = urljoin(base_url, href.strip())
+        parsed_url = urlparse(source_url)
+        if parsed_url.scheme not in {"http", "https"} or not parsed_url.path.lower().endswith(".pdf"):
+            continue
+        row = link.find_parent("tr")
+        label = _text_or_empty(row.select_one("label")) if row is not None else ""
+        pdfs.append(ProductPDF(source_url=source_url, label=label or _text_or_empty(link)))
+        if len(pdfs) == 3:
+            break
+    return pdfs
 
 
 def _fetch_fullscreen_images(url: str, page_html: str, timeout: tuple[int, int]) -> list[str]:

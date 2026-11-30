@@ -1,12 +1,18 @@
+import importlib
 from pathlib import Path
 from ftplib import FTP_TLS, error_perm
+from unittest.mock import Mock
 
 import pytest
 import requests
 
 from app.config import Settings
+from app.models import ProductImageInput, ProductPDF
+from app.security import hash_password
 from app.services import import_client
+from app.services.images import build_image_plan
 from app.services.import_client import DanDomainImportError, FileUpload, save_xml, upload_product_import
+from app.services.pdfs import build_pdf_plan
 
 
 SUCCESS_RESPONSE = b"""\
@@ -196,6 +202,106 @@ def test_save_xml_uses_a_unique_file_for_each_request(tmp_path: Path):
     assert first_path != second_path
     assert first_path.read_text(encoding="utf-8") == "<FIRST/>"
     assert second_path.read_text(encoding="utf-8") == "<SECOND/>"
+
+
+@pytest.mark.parametrize("failure_stage", [None, "images", "pdfs", "upload"])
+@pytest.mark.parametrize("upload_enabled", [False, True])
+def test_upload_endpoint_cleans_generated_files(monkeypatch, tmp_path: Path, failure_stage, upload_enabled):
+    settings = make_settings(
+        _env_file=None,
+        data_dir=tmp_path / "data",
+        auth_enabled=True,
+        auth_username="admin",
+        auth_password_hash=hash_password("secret", iterations=1_000),
+        upload_enabled=upload_enabled,
+    )
+    settings.ensure_data_dirs()
+    categories_path = settings.data_dir / "categories.xml"
+    categories_path.write_text("<CATEGORIES/>", encoding="utf-8")
+    monkeypatch.setattr("app.config.get_settings", lambda: settings)
+    main = importlib.import_module("app.main")
+    monkeypatch.setattr(main, "settings", settings)
+    generated_paths = []
+    work_dirs = []
+    fake_ftp = FakeFTP()
+    monkeypatch.setattr(import_client, "_ftp_client", lambda settings: fake_ftp)
+    monkeypatch.setattr(import_client.requests, "post", lambda *args, **kwargs: FakeResponse(SUCCESS_RESPONSE))
+
+    def fake_prepare_images(images, request_settings):
+        work_dirs.append(request_settings.data_dir)
+        request_settings.ensure_data_dirs()
+        original_path = request_settings.data_dir / "originals" / "product.png"
+        original_path.write_bytes(b"original")
+        generated_paths.append(original_path)
+        if failure_stage == "images":
+            raise RuntimeError("Image preparation failed")
+        plans = build_image_plan(
+            [ProductImageInput(source_url="https://example.com/product.png", filename_base="product", alt_text="Product")],
+            request_settings.image_public_url_prefix,
+        )
+        for variant in plans[0].variants:
+            variant.local_path = request_settings.data_dir / "compressed" / variant.filename
+            variant.local_path.write_bytes(b"jpeg")
+            generated_paths.append(variant.local_path)
+        return plans
+
+    def fake_prepare_pdfs(pdfs, product_number, request_settings):
+        plans = build_pdf_plan(pdfs, product_number, request_settings.pdf_public_url_prefix)
+        for plan in plans:
+            plan.local_path = request_settings.data_dir / "pdfs" / plan.filename
+            plan.local_path.parent.mkdir(parents=True, exist_ok=True)
+            plan.local_path.write_bytes(b"%PDF-1.7\nPDF content")
+            generated_paths.append(plan.local_path)
+        if failure_stage == "pdfs":
+            raise RuntimeError("PDF preparation failed")
+        return plans
+
+    def fake_upload(xml_path, image_uploads, request_settings, pdf_uploads=None):
+        generated_paths.append(xml_path)
+        assert xml_path.read_text(encoding="utf-8") == "<PRODUCT_EXPORT/>"
+        assert len(image_uploads) == 4
+        assert len(pdf_uploads) == 1
+        assert pdf_uploads[0].remote_path() == "/files/df-240-pdf-1.pdf"
+        assert all(path.is_file() for path in generated_paths)
+        if failure_stage == "upload":
+            raise RuntimeError("Upload failed")
+        return upload_product_import(xml_path, image_uploads, request_settings, pdf_uploads=pdf_uploads)
+
+    monkeypatch.setattr(main, "prepare_product_images", fake_prepare_images)
+    monkeypatch.setattr(main, "prepare_product_pdfs", fake_prepare_pdfs)
+    monkeypatch.setattr(main, "build_product_xml", lambda *args: "<PRODUCT_EXPORT/>")
+    monkeypatch.setattr(main, "upload_product_import", fake_upload)
+
+    draft = Mock(
+        enabled_images=[],
+        product_number="DF-240",
+        pdfs=[ProductPDF(source_url="https://example.com/manual.pdf", label="Manual")],
+    )
+    if failure_stage:
+        with pytest.raises(main.HTTPException, match="failed"):
+            main.upload_product(draft)
+    else:
+        result = main.upload_product(draft)
+        assert result["xml"] == "<PRODUCT_EXPORT/>"
+        assert result["upload"]["dry_run"] is (not upload_enabled)
+        assert result["upload"].get("xml_path") is None
+        assert all(variant["local_path"] is None for image in result["media"] for variant in image["variants"])
+        assert result["pdfs"][0]["public_url"] == "/files/df-240-pdf-1.pdf"
+        assert result["pdfs"][0]["local_path"] is None
+        if upload_enabled:
+            assert len(fake_ftp.uploads) == 6
+            assert fake_ftp.uploads[-2] == ("STOR df-240-pdf-1.pdf", b"%PDF-1.7\nPDF content")
+            assert result["upload"]["pdf_uploads"] == ["/files/df-240-pdf-1.pdf"]
+        else:
+            assert fake_ftp.uploads == []
+            assert result["upload"]["planned_pdf_uploads"] == ["/files/df-240-pdf-1.pdf"]
+
+    assert generated_paths
+    assert all(not path.exists() for path in generated_paths)
+    assert all(not path.exists() for path in work_dirs)
+    assert categories_path.read_text(encoding="utf-8") == "<CATEGORIES/>"
+    remaining_files = [path for path in settings.data_dir.rglob("*") if path.is_file()]
+    assert remaining_files == [categories_path]
 
 
 def test_upload_file_retries_windows_file_lock_errors(monkeypatch, tmp_path: Path):

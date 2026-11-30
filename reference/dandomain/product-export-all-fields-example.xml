@@ -3,91 +3,134 @@
   <ELEMENTS>
     <PRODUCT>
       <GENERAL>
-        <PROD_NUM>302061</PROD_NUM>
+        <PROD_NUM>T8</PROD_NUM>
         <LANGUAGE_ID>26</LANGUAGE_ID>
-        <PROD_NAME>EVA skum sæde for badetaburet 302069, grå</PROD_NAME>
-        <PROD_WEIGHT>0,0000</PROD_WEIGHT>
-        <PROD_SORT>47</PROD_SORT>
+        <PROD_NAME>Dørtrinsrampe, 80 cm bredde</PROD_NAME>
+        <PROD_WEIGHT>8,0000</PROD_WEIGHT>
+        <PROD_SORT>1400</PROD_SORT>
         <PROD_MIN_BUY>1</PROD_MIN_BUY>
         <PROD_MAX_BUY>0</PROD_MAX_BUY>
-        <PROD_PHOTO_URL>/images/upload/Skum-sæde-for-Eva-badetaburet.jpg</PROD_PHOTO_URL>
-        <PROD_PDF_URL></PROD_PDF_URL>
-        <PROD_PDF_URL_2></PROD_PDF_URL_2>
+        <PROD_PHOTO_URL>/images/products/T8-doertrinsrampe-til-terrassen.jpg</PROD_PHOTO_URL>
+        <PROD_PDF_URL>/files/T-brugsanvisning.pdf</PROD_PDF_URL>
+        <PROD_PDF_URL_2>/files/T-certificering.pdf</PROD_PDF_URL_2>
         <PROD_PDF_URL_3></PROD_PDF_URL_3>
         <PROD_PDF_URL_TEXT></PROD_PDF_URL_TEXT>
-        <PROD_PDF_URL_TEXT_2></PROD_PDF_URL_TEXT_2>
+        <PROD_PDF_URL_TEXT_2>Certificering: DS/EN 12182:2005</PROD_PDF_URL_TEXT_2>
         <PROD_PDF_URL_TEXT_3></PROD_PDF_URL_TEXT_3>
         <PROD_RETAIL_PRICE>0,00</PROD_RETAIL_PRICE>
         <PROD_COST_PRICE>0,00</PROD_COST_PRICE>
-        <PROD_VAR_MASTER>False</PROD_VAR_MASTER>
+        <PROD_VAR_MASTER>True</PROD_VAR_MASTER>
         <PROD_NOTES></PROD_NOTES>
-        <PROD_PICTURE_ALT_TEXT>Skum sæde til Eva trekantet badetaburet</PROD_PICTURE_ALT_TEXT>
+        <PROD_PICTURE_ALT_TEXT>Rampe til terrassen med skridsikker overflade</PROD_PICTURE_ALT_TEXT>
         <PROD_SITE_SPECIFIC_SORTING>0</PROD_SITE_SPECIFIC_SORTING>
       </GENERAL>
       <ADVANCED>
         <VENDOR_NUM></VENDOR_NUM>
         <PROD_UNIT_ID>1</PROD_UNIT_ID>
-        <PROD_TYPE_ID>0</PROD_TYPE_ID>
-        <PROD_HIDDEN>True</PROD_HIDDEN>
+        <PROD_TYPE_ID>4</PROD_TYPE_ID>
+        <PROD_HIDDEN>False</PROD_HIDDEN>
         <PROD_NEW>False</PROD_NEW>
         <PROD_FRONT_PAGE>False</PROD_FRONT_PAGE>
+        <PROD_VAR_MASTER_ID>T8</PROD_VAR_MASTER_ID>
         <TOPLIST_HIDDEN>False</TOPLIST_HIDDEN>
-        <INTERNAL_ID>525</INTERNAL_ID>
+        <INTERNAL_ID>866</INTERNAL_ID>
         <PROD_UNIQUE_URL_NAME></PROD_UNIQUE_URL_NAME>
-        <PROD_BARCODE_NUMBER>5740001403374</PROD_BARCODE_NUMBER>
+        <PROD_BARCODE_NUMBER></PROD_BARCODE_NUMBER>
+        <PROD_GOOGLE_FEED_CATEGORY>Sundhed og skønhed &gt; Sundhedspleje &gt; Bevægelighed og mobilitet &gt; Mobilitetsudstyr</PROD_GOOGLE_FEED_CATEGORY>
         <OMIT_FROM_FREE_SHIPPING_LIMIT>False</OMIT_FROM_FREE_SHIPPING_LIMIT>
         <PROD_SHOW_ON_GOOGLE_FEED>True</PROD_SHOW_ON_GOOGLE_FEED>
         <PROD_SHOW_ON_FACEBOOK_FEED>True</PROD_SHOW_ON_FACEBOOK_FEED>
-        <PROD_SHOW_ON_PRICERUNNER_FEED>False</PROD_SHOW_ON_PRICERUNNER_FEED>
-        <PROD_SHOW_ON_KELKOO_FEED>False</PROD_SHOW_ON_KELKOO_FEED>
+        <PROD_SHOW_ON_PRICERUNNER_FEED>True</PROD_SHOW_ON_PRICERUNNER_FEED>
+        <PROD_SHOW_ON_KELKOO_FEED>True</PROD_SHOW_ON_KELKOO_FEED>
         <PROD_USE_AS_GIFTCERTIFICATE>False</PROD_USE_AS_GIFTCERTIFICATE>
         <PROD_GIFTCERTIFICATE_BACKGROUND></PROD_GIFTCERTIFICATE_BACKGROUND>
         <PROD_IS_BUNDLE>False</PROD_IS_BUNDLE>
-        <DIRECT_LINK>https://www.handicapmidler.dk/shop/eva-skum-saede-525p.html</DIRECT_LINK>
+        <DIRECT_LINK>https://www.handicapmidler.dk/shop/doertrinsrampe-80-cm-866p.html</DIRECT_LINK>
       </ADVANCED>
       <STOCK>
-        <STOCK_COUNT>138</STOCK_COUNT>
+        <STOCK_COUNT>9999</STOCK_COUNT>
         <STOCK_LIMIT>0</STOCK_LIMIT>
         <PROD_DELIVERY></PROD_DELIVERY>
-        <PROD_DELIVERY_NOT_IN_STOCK>0001-01-01T00:00:00</PROD_DELIVERY_NOT_IN_STOCK>
+        <PROD_DELIVERY_NOT_IN_STOCK></PROD_DELIVERY_NOT_IN_STOCK>
         <PROD_LOCATION_NUMBER></PROD_LOCATION_NUMBER>
         <PROD_PREORDER>False</PROD_PREORDER>
         <PROD_BACKORDER>False</PROD_BACKORDER>
         <PROD_BACKORDER_AVAILABILITY_DAYS>0</PROD_BACKORDER_AVAILABILITY_DAYS>
       </STOCK>
       <INFO>
-        <PROD_CREATED>17-03-2015 22:23:30</PROD_CREATED>
+        <PROD_CREATED>04-08-2016 09:53:40</PROD_CREATED>
         <PROD_CREATED_BY>admin</PROD_CREATED_BY>
-        <PROD_EDITED>06-05-2025 16:49:26</PROD_EDITED>
+        <PROD_EDITED>28-05-2025 16:13:26</PROD_EDITED>
         <PROD_EDITED_BY>admin</PROD_EDITED_BY>
-        <PROD_VIEWED>204</PROD_VIEWED>
-        <PROD_SALES_COUNT>3</PROD_SALES_COUNT>
+        <PROD_VIEWED>13650</PROD_VIEWED>
+        <PROD_SALES_COUNT>0</PROD_SALES_COUNT>
       </INFO>
       <DESCRIPTION>
-        <DESC_SHORT>&lt;p&gt;&lt;span style="font-size:14px;"&gt;&lt;span style="font-family:verdana,geneva,sans-serif;"&gt;Stødabsorberende, vandafvisende, antistatisk og behagelig at sidde på&lt;/span&gt;&lt;/span&gt;&lt;/p&gt;
+        <DESC_SHORT>&lt;p&gt;Dørtrins rampe til udendørs brug. Længder 60, 75 og 125 cm.&lt;/p&gt;
 </DESC_SHORT>
-        <DESC_LONG>&lt;p&gt;
-	Blødt skum sæde til trekantet badetaburet med varenr. 302069.
-&lt;/p&gt;
-</DESC_LONG>
-        <DESC_LONG_2></DESC_LONG_2>
-        <PROD_SEARCHWORD>EVA sæde for Badetaburet, sæde for Badetaburet</PROD_SEARCHWORD>
-        <META_DESCRIPTION>EVA sæde for Badetaburet</META_DESCRIPTION>
-        <TITLE>EVA sæde for Badetaburet</TITLE>
+        <DESC_LONG>&lt;p&gt;Rampe/ terrasserampe af aluminium til udendørs brug.&lt;/p&gt;
+
+&lt;p&gt;Rampen har en bredde på 80 cm og har desuden en riflet overflade der gør den skridsikker.&lt;/p&gt;
+
+&lt;p&gt;Rampen skal ikke fastgøres med skruer, derved undgår man at skade dørkarmen.&lt;/p&gt;
+
+&lt;p&gt;Rampen er istedet forsynet med to fødder, så den kan stilles helt ind over dørkarmen så du nemt kan komme over den med din rollator eller kørestol.&lt;/p&gt;</DESC_LONG>
+        <DESC_LONG_2>&lt;table class="prodinfotable"&gt;
+	&lt;tbody&gt;
+		&lt;tr&gt;
+			&lt;td&gt;Længde&lt;/td&gt;
+			&lt;td&gt;Vælg størrelse*&lt;/td&gt;
+		&lt;/tr&gt;
+		&lt;tr&gt;
+			&lt;td&gt;Bredde&lt;/td&gt;
+			&lt;td&gt;80 cm&lt;/td&gt;
+		&lt;/tr&gt;
+		&lt;tr&gt;
+			&lt;td&gt;Max stigning /højde&lt;/td&gt;
+			&lt;td&gt;Vælg størrelse*&lt;/td&gt;
+		&lt;/tr&gt;
+		&lt;tr&gt;
+			&lt;td&gt;Max belastning&lt;/td&gt;
+			&lt;td&gt;225 kg&lt;/td&gt;
+		&lt;/tr&gt;
+		&lt;tr&gt;
+			&lt;td&gt;Vægt&lt;/td&gt;
+			&lt;td&gt;Vælg størrelse*&lt;/td&gt;
+		&lt;/tr&gt;
+	&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;div class="Choose_Variant"&gt;*Vælg størrelse og se mere information&lt;/div&gt;
+</DESC_LONG_2>
+        <PROD_SEARCHWORD>Kørestolsrampe, Udendørs rampe, aluminium, rampe, </PROD_SEARCHWORD>
+        <META_DESCRIPTION>Dørtrinsrampe af aluminium med skridsikker overflade til udendørs brug, rampen kan fås i flere størrelser.</META_DESCRIPTION>
+        <TITLE>Dørtrinsrampe til udenførs brug - Handicapmidler.dk</TITLE>
       </DESCRIPTION>
       <PRODUCT_CATEGORIES>
-        <PROD_CAT_ID priority="1">77</PROD_CAT_ID>
+        <PROD_CAT_ID priority="0">2</PROD_CAT_ID>
+        <PROD_CAT_ID priority="0">44</PROD_CAT_ID>
+        <PROD_CAT_ID priority="0">90</PROD_CAT_ID>
       </PRODUCT_CATEGORIES>
       <PRICES>
         <PRICE>
           <CURRENCY_CODE>DKK</CURRENCY_CODE>
           <PRICE_B2B_ID>0</PRICE_B2B_ID>
           <AMOUNT>1</AMOUNT>
-          <UNIT_PRICE>179,00</UNIT_PRICE>
+          <UNIT_PRICE>3095,00</UNIT_PRICE>
           <AVANCE>0,00</AVANCE>
           <SPECIAL_OFFER_PRICE>0,00</SPECIAL_OFFER_PRICE>
         </PRICE>
       </PRICES>
+      <MANUFACTURERS>
+        <MANUFAC_ID>MOB</MANUFAC_ID>
+      </MANUFACTURERS>
+      <PRODUCT_MEDIA>
+        <MEDIA>
+          <MEDIA_ID>1791</MEDIA_ID>
+          <MEDIA_URL>/images/products/T8-doertrinsrampen-kan-justeres.jpg</MEDIA_URL>
+          <MEDIA_ALT_TEXT>Rampen kan højdeindstilles efter dørtrinnets højde</MEDIA_ALT_TEXT>
+          <MEDIA_SORT>1</MEDIA_SORT>
+        </MEDIA>
+      </PRODUCT_MEDIA>
     </PRODUCT>
   </ELEMENTS>
 </PRODUCT_EXPORT>

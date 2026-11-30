@@ -1,7 +1,9 @@
 const form = document.querySelector("#product-form");
 const imageRows = document.querySelector("#image-rows");
+const pdfRows = document.querySelector("#pdf-rows");
 const specRows = document.querySelector("#spec-rows");
 const imageTemplate = document.querySelector("#image-row-template");
+const pdfTemplate = document.querySelector("#pdf-row-template");
 const specTemplate = document.querySelector("#spec-row-template");
 const statusPill = document.querySelector("#status-pill");
 const messagePanel = document.querySelector("#message-panel");
@@ -75,6 +77,7 @@ async function scrapeProduct() {
   try {
     const data = await postJson("/api/scrape", { url });
     const images = Array.isArray(data.images) ? data.images : [];
+    const pdfs = Array.isArray(data.pdfs) ? data.pdfs.slice(0, 3) : [];
 
     setControlValue("#product-name", data.product_name);
     setControlValue("#product-number", data.product_number);
@@ -84,9 +87,12 @@ async function scrapeProduct() {
 
     imageRows.replaceChildren();
     for (const image of images) addImageRow(image);
+    pdfRows.replaceChildren();
+    for (const pdf of pdfs) addPdfRow(pdf);
+    updatePdfControls();
 
     updateGooglePreview();
-    setMessage(`Scraped ${images.length} image(s).`);
+    setMessage(`Scraped ${images.length} image(s) and ${pdfs.length} PDF(s).`);
   } catch (error) {
     setMessage(error.message, true);
   } finally {
@@ -128,6 +134,7 @@ async function generateProduct(endpoint, successText) {
 function formatGenerationMessage(successText, data) {
   const imageCount = Array.isArray(data.media) ? data.media.length : 0;
   const lines = [`${successText} · ${imageCount} ${imageCount === 1 ? "billede" : "billeder"}`];
+  if (Array.isArray(data.pdfs) && data.pdfs.length) lines.push(`${data.pdfs.length} PDF(s)`);
   if (data.upload?.message) lines.push(data.upload.message);
   return lines.join("\n");
 }
@@ -313,6 +320,10 @@ function collectDraft() {
     meta_keywords: document.querySelector("#meta-keywords").value,
     short_description: document.querySelector("#short-description").value,
     long_description: document.querySelector("#long-description").value,
+    pdfs: [...pdfRows.querySelectorAll(".pdf-row")].map((row) => ({
+      source_url: row.querySelector(".pdf-source").value,
+      label: row.querySelector(".pdf-label").value,
+    })),
     images: [...document.querySelectorAll(".image-row")].map((row) => ({
       enabled: true,
       is_primary: row.querySelector(".image-primary").checked,
@@ -385,6 +396,41 @@ function addImageRow(image) {
   } else {
     ensurePrimaryImage();
   }
+}
+
+function addPdfRow(pdf) {
+  if (!isHttpUrl(pdf.source_url)) return;
+
+  const row = pdfTemplate.content.firstElementChild.cloneNode(true);
+  const link = row.querySelector(".pdf-link");
+  link.href = pdf.source_url;
+  link.textContent = new URL(pdf.source_url).pathname.split("/").pop() || "PDF";
+  link.title = pdf.source_url;
+  link.setAttribute("aria-label", `Åbn PDF: ${pdf.label || link.textContent}`);
+  row.querySelector(".pdf-source").value = pdf.source_url;
+  row.querySelector(".pdf-label").value = pdf.label || "";
+  row.querySelector(".order-pdf-up").addEventListener("click", () => {
+    moveTableRow(row, pdfRows, -1, updatePdfControls);
+  });
+  row.querySelector(".order-pdf-down").addEventListener("click", () => {
+    moveTableRow(row, pdfRows, 1, updatePdfControls);
+  });
+  row.querySelector(".remove-row").addEventListener("click", () => {
+    row.remove();
+    updatePdfControls();
+  });
+  pdfRows.appendChild(row);
+}
+
+function updatePdfControls() {
+  const rows = [...pdfRows.querySelectorAll(".pdf-row")];
+  for (const [index, row] of rows.entries()) {
+    row.querySelector(".order-pdf-up").disabled = index === 0;
+    row.querySelector(".order-pdf-down").disabled = index === rows.length - 1;
+  }
+  document.querySelector("#pdf-count").textContent = `${rows.length} / 3`;
+  document.querySelector("#pdf-empty").hidden = rows.length > 0;
+  document.querySelector("#pdf-table-wrap").hidden = rows.length === 0;
 }
 
 function selectPrimaryImage(row) {
@@ -549,6 +595,8 @@ function clearForm() {
   clearValidationErrors();
   validationAttempted = false;
   imageRows.replaceChildren();
+  pdfRows.replaceChildren();
+  updatePdfControls();
   specRows.replaceChildren();
   addSpecRow({});
   latestXml = "";
@@ -595,6 +643,7 @@ function setIdle() {
   for (const button of form.querySelectorAll("button")) button.disabled = false;
   downloadButton.disabled = !latestXml;
   updateImageControls();
+  updatePdfControls();
   updateSpecControls();
 }
 

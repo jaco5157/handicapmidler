@@ -1,8 +1,10 @@
 import base64
 import importlib
 import sys
+from urllib.parse import urlsplit
 
 import pytest
+from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
 from app.config import Settings, get_settings
@@ -54,6 +56,33 @@ def test_auth_middleware_protects_ui_docs_static_and_api(monkeypatch, tmp_path):
     assert client.post("/api/categories/refresh", json={}).status_code == 401
     assert client.get("/", auth=("admin", "secret")).status_code == 200
     assert client.get("/static/product_form.js", auth=("admin", "secret")).status_code == 200
+
+
+@pytest.mark.parametrize("changed_asset", ["product_form.js", "styles.css"])
+def test_ui_versions_assets_and_prevents_stale_form(monkeypatch, tmp_path, changed_asset):
+    main = _load_main_with_auth(monkeypatch, tmp_path)
+    static_dir = tmp_path / "static"
+    static_dir.mkdir()
+    for filename in ["product_form.js", "styles.css"]:
+        (static_dir / filename).write_text("initial asset", encoding="utf-8")
+    monkeypatch.setattr(main, "BASE_DIR", tmp_path)
+    client = TestClient(main.app)
+
+    first_response = client.get("/", auth=("admin", "secret"))
+    first_page = BeautifulSoup(first_response.text, "html.parser")
+    first_urls = [first_page.select_one("script[src]")["src"], first_page.select_one('link[rel="stylesheet"]')["href"]]
+
+    assert first_response.headers.get("cache-control") == "no-store"
+    assert all(urlsplit(url).query.startswith("v=") for url in first_urls)
+    for url in first_urls:
+        assert client.get(url, auth=("admin", "secret")).status_code == 200
+
+    (static_dir / changed_asset).write_text("updated asset", encoding="utf-8")
+    second_response = client.get("/", auth=("admin", "secret"))
+    second_page = BeautifulSoup(second_response.text, "html.parser")
+    second_urls = [second_page.select_one("script[src]")["src"], second_page.select_one('link[rel="stylesheet"]')["href"]]
+
+    assert second_urls != first_urls
 
 
 def _load_main_with_auth(monkeypatch, tmp_path):
