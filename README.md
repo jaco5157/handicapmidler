@@ -14,7 +14,7 @@ Applications, integrations, storefront assets, CMS snippets, and operational too
 | Component | Current location | Purpose | Operation |
 | --- | --- | --- | --- |
 | Automatically deployed assets | `storefront/dandomain/assets` | Storefront JavaScript, CSS and confirmed store logo | JavaScript/CSS minified on pushes to `main` affecting `storefront/dandomain/assets/**`; assets synchronized to remote `assets/` |
-| CMS snippets | `storefront/dandomain/cms-snippets/active` | Manually installed DanDomain HTML, CSS, and JavaScript | All 12 required files have verified live usage; see the [CMS manifest](docs/CMS-MANIFEST.md) |
+| CMS snippets | `storefront/dandomain/cms-snippets` | Manually installed DanDomain HTML, CSS, and JavaScript | All 12 required files have verified live usage; see the [CMS manifest](docs/CMS-MANIFEST.md) |
 | Store logo source | `graphics/handicapmidler.svg` | Confirmed current store logo | Original retained; unchanged deployment copy at `storefront/dandomain/assets/handicapmidler.svg` |
 
 ## Operational tools

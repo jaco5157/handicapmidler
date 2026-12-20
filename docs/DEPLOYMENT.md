@@ -144,7 +144,7 @@ Compare output filenames first and hashes only when source content has not inten
 
 ## CMS snippets
 
-- **Sources:** `storefront/dandomain/cms-snippets/active/subcats/` and `storefront/dandomain/cms-snippets/active/templates/`; all 12 required files are listed in the [CMS manifest](CMS-MANIFEST.md).
+- **Sources:** `storefront/dandomain/cms-snippets/subcats/` and `storefront/dandomain/cms-snippets/templates/`; all 12 required files are listed in the [CMS manifest](CMS-MANIFEST.md).
 - **Trigger/destination:** Manual installation into a verified DanDomain CMS location.
 - **Required access:** DanDomain administrator credentials; do not store them in this repository.
 - **Verification:** Confirm live usage and inspect the affected page at desktop and mobile widths.
