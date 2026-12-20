@@ -13,9 +13,9 @@ Applications, integrations, storefront assets, CMS snippets, and operational too
 
 | Component | Current location | Purpose | Operation |
 | --- | --- | --- | --- |
-| Automatically deployed assets | `storefront/assets` | Storefront JavaScript, CSS and confirmed store logo | JavaScript/CSS minified on pushes to `main` affecting `storefront/assets/**`; assets synchronized to remote `assets/` |
-| CMS snippets | `storefront/cms-snippets/active` | Manually installed DanDomain HTML, CSS, and JavaScript | All 12 required files have verified live usage; see the [CMS manifest](docs/CMS-MANIFEST.md) |
-| Store logo source | `graphics/handicapmidler.svg` | Confirmed current store logo | Original retained; unchanged deployment copy at `storefront/assets/handicapmidler.svg` |
+| Automatically deployed assets | `storefront/dandomain/assets` | Storefront JavaScript, CSS and confirmed store logo | JavaScript/CSS minified on pushes to `main` affecting `storefront/dandomain/assets/**`; assets synchronized to remote `assets/` |
+| CMS snippets | `storefront/dandomain/cms-snippets` | Manually installed DanDomain HTML, CSS, and JavaScript | All 12 required files have verified live usage; see the [CMS manifest](docs/CMS-MANIFEST.md) |
+| Store logo source | `graphics/handicapmidler.svg` | Confirmed current store logo | Original retained; unchanged deployment copy at `storefront/dandomain/assets/handicapmidler.svg` |
 
 ## Operational tools
 
@@ -39,4 +39,4 @@ Do not commit secrets, new production exports, supplier snapshots, generated rep
 - [DanDomain CMS snippet manifest](docs/CMS-MANIFEST.md)
 - [Product-import deployment to DietPi](services/product-import/DEPLOY_DIETPI.md)
 
-Keep any future unverified required CMS content in `storefront/cms-snippets/review` until its live location is confirmed.
+Keep any future unverified required CMS content in `storefront/dandomain/cms-snippets/review` until its live location is confirmed.

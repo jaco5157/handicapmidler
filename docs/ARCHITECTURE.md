@@ -43,11 +43,11 @@ flowchart LR
 
 ### Storefront assets
 
-- **Current path:** `storefront/assets`
+- **Current path:** `storefront/dandomain/assets`
 - **Purpose:** Maintain the JavaScript, CSS and confirmed store logo automatically deployed to the webshop.
 - **Runtime:** GitHub Actions using `devatherock/minify-js:1.0.3` and `SamKirkland/FTP-Deploy-Action@4.2.0`.
-- **Invocation:** A push to `main` changing `storefront/assets/**` or its deployment workflow, or manual workflow dispatch.
-- **Inputs:** `storefront/assets/javascripts.js`, `storefront/assets/styles.css` and `storefront/assets/handicapmidler.svg`.
+- **Invocation:** A push to `main` changing `storefront/dandomain/assets/**` or its deployment workflow, or manual workflow dispatch.
+- **Inputs:** `storefront/dandomain/assets/javascripts.js`, `storefront/dandomain/assets/styles.css` and `storefront/dandomain/assets/handicapmidler.svg`.
 - **Outputs:** `javascripts.min.js`, `styles.min.css` and the unchanged logo, synchronized to the remote `assets/` destination.
 - **Secrets:** GitHub Actions secrets `ftp_server`, `ftp_username`, and `ftp_password`.
 
@@ -87,8 +87,8 @@ flowchart LR
 
 ### CMS snippets
 
-- **Current path:** `storefront/cms-snippets/active`, grouped into `subcats/` and `templates/`.
-- **Review path:** `storefront/cms-snippets/review` for any future required snippets awaiting live-location verification.
+- **Current path:** `storefront/dandomain/cms-snippets`, grouped into `subcats/` and `templates/`.
+- **Review path:** `storefront/dandomain/cms-snippets/review` for any future required snippets awaiting live-location verification.
 - **Purpose:** HTML, CSS, and JavaScript manually copied into DanDomain CMS locations.
 - **Invocation:** Manual review and installation in DanDomain; no automated deployment exists.
 - **Inputs/outputs:** Repository snippets are manually copied to their verified DanDomain page, template, or component location.
@@ -98,7 +98,7 @@ flowchart LR
 ### Brand source
 
 - **Current path:** `graphics/handicapmidler.svg`
-- **Deployment copy:** `storefront/assets/handicapmidler.svg`.
+- **Deployment copy:** `storefront/dandomain/assets/handicapmidler.svg`.
 - **Purpose:** Confirmed current store logo; the original and deployment copy are byte-identical.
 - **Deployment:** The existing asset workflow publishes the copy to remote `assets/`; no current logo URL is changed.
 
@@ -108,3 +108,23 @@ flowchart LR
 - **Purpose:** Preserve product XML contract references and small synthetic inventory inputs.
 - **Classification:** XML examples are unchanged, unsanitized production-derived catalogue data with documented Git source dates; actual export dates are unknown. Inventory fixtures contain only synthetic product numbers and controlled stock/movement values.
 - **Control:** Tests consume the inventory fixtures. Supplier snapshots and product CSV exports are not tracked; root `inventory/`, service-local data and generated reference XML are ignored.
+
+## WooCommerce rebuild requirements
+
+DanDomain remains the live shop during the rebuild. The integration deployment choices below are for evaluation on staging.
+
+### Hosting portability
+
+- Managed hosting is acceptable if Handicapmidler.dk can deploy its own plugins and theme, keep the source in its own Git repository, and retain control of domain and DNS.
+- The shop must be restorable on standard WordPress/WooCommerce hosting using an independently stored full database export, site files and media, and documented configuration and scheduled jobs. Prove this with a restore outside the chosen provider before launch.
+
+### Existing product URLs
+
+- Every migrated product with a public canonical URL must keep that exact URL, including the original slug, DanDomain numeric ID, and `p.html` suffix: `https://www.handicapmidler.dk/shop/<name>-<ID>p.html`. For example, `https://www.handicapmidler.dk/shop/gepard-kulfiber-rollator-1073p.html` must serve the same product directly with HTTP 200, not redirect to a new permalink.
+- Capture the original paths from the DanDomain `DIRECT_LINK` export field and verify them against the live catalogue. Store the path and legacy ID separately from the WooCommerce ID and SKU. Do not regenerate the slug when a product is renamed.
+- Before cutover, verify that every retained path resolves to the intended product and that product links, canonical tags, and the sitemap use the retained URLs. Flag missing or conflicting mappings for review. The URL policy for new WooCommerce products is a separate decision.
+
+### Integration deployment to evaluate
+
+- Prototype a product importer in WooCommerce admin that preserves the operator review and dry-run steps. Compare a PHP implementation with an admin UI backed by the existing Python worker, especially for supplier downloads and media processing.
+- Prototype inventory sync as a scheduled WordPress job using the independent supplier feed and a server-driven runner. Compare dry-run results with the existing .NET job and prove that rerunning a snapshot does not restore stock already sold. Keep the external runner as an option if feed access or execution limits are unsuitable.
