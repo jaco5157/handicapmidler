@@ -1,6 +1,6 @@
 # Repository architecture
 
-This repository is the monorepo for Handicapmidler.dk integrations, storefront assets, CMS snippets, and operational utilities. Production components, tools, reference data and manually installed CMS content are separated by deployment and ownership boundaries.
+This document describes the architecture currently in use for Handicapmidler.dk. Production components, tools, reference data and manually installed CMS content are separated by deployment and ownership boundaries.
 
 ## System context
 
@@ -48,7 +48,7 @@ flowchart LR
 - **Runtime:** GitHub Actions using `devatherock/minify-js:1.0.3` and `SamKirkland/FTP-Deploy-Action@4.2.0`.
 - **Invocation:** A push to `main` changing `storefront/dandomain/assets/**` or its deployment workflow, or manual workflow dispatch.
 - **Inputs:** `storefront/dandomain/assets/javascripts.js`, `storefront/dandomain/assets/styles.css` and `storefront/dandomain/assets/handicapmidler.svg`.
-- **Outputs:** `javascripts.min.js`, `styles.min.css` and the unchanged logo, synchronized to the remote `assets/` destination.
+- **Outputs:** `javascripts.min.js`, `styles.min.css` and the store logo, synchronized to the remote `assets/` destination.
 - **Secrets:** GitHub Actions secrets `ftp_server`, `ftp_username`, and `ftp_password`.
 
 ## Supported operational tools
@@ -100,7 +100,7 @@ flowchart LR
 - **Current path:** `graphics/handicapmidler.svg`
 - **Deployment copy:** `storefront/dandomain/assets/handicapmidler.svg`.
 - **Purpose:** Confirmed current store logo; the original and deployment copy are byte-identical.
-- **Deployment:** The existing asset workflow publishes the copy to remote `assets/`; no current logo URL is changed.
+- **Deployment:** The asset workflow publishes the copy to remote `assets/`.
 
 ### Reference exports and inventory samples
 
@@ -108,18 +108,3 @@ flowchart LR
 - **Purpose:** Preserve product XML contract references and small synthetic inventory inputs.
 - **Classification:** XML examples are unchanged, unsanitized production-derived catalogue data with documented Git source dates; actual export dates are unknown. Inventory fixtures contain only synthetic product numbers and controlled stock/movement values.
 - **Control:** Tests consume the inventory fixtures. Supplier snapshots and product CSV exports are not tracked; root `inventory/`, service-local data and generated reference XML are ignored.
-
-## WooCommerce rebuild requirements
-
-See the [WooCommerce migration plan](WOOCOMMERCE-MIGRATION-PLAN.md) for the MVP, cutover, and integration phases.
-
-### Hosting portability
-
-- Managed hosting is acceptable if Handicapmidler.dk can deploy its own plugins and theme, keep the source in its own Git repository, and retain control of domain and DNS.
-- The shop must be restorable on standard WordPress/WooCommerce hosting using an independently stored full database export, site files and media, and documented configuration and scheduled jobs. Prove this with a restore outside the chosen provider before launch.
-
-### Existing product URLs
-
-- Every migrated product with a public canonical URL must keep that exact URL, including the original slug, DanDomain numeric ID, and `p.html` suffix: `https://www.handicapmidler.dk/shop/<name>-<ID>p.html`. For example, `https://www.handicapmidler.dk/shop/gepard-kulfiber-rollator-1073p.html` must serve the same product directly with HTTP 200, not redirect to a new permalink.
-- Capture the original paths from the DanDomain `DIRECT_LINK` export field and verify them against the live catalogue. Store the path and legacy ID separately from the WooCommerce ID and SKU. Do not regenerate the slug when a product is renamed.
-- Before cutover, verify that every retained path resolves to the intended product and that product links, canonical tags, and the sitemap use the retained URLs. Flag missing or conflicting mappings for review. The URL policy for new WooCommerce products is a separate decision.

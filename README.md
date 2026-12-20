@@ -34,7 +34,6 @@ Do not commit secrets, new production exports, supplier snapshots, generated rep
 
 ## Documentation
 
-- [WooCommerce migration plan](docs/WOOCOMMERCE-MIGRATION-PLAN.md)
 - [Architecture and component boundaries](docs/ARCHITECTURE.md)
 - [Build, deployment, verification, and rollback runbook](docs/DEPLOYMENT.md)
 - [DanDomain CMS snippet manifest](docs/CMS-MANIFEST.md)
