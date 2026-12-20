@@ -20,10 +20,10 @@ components
 !**/.env.example
 *.tgz
 TestResults/
-storefront/assets/*.min.js
-storefront/assets/*.min.css
-storefront/assets/*.tmp.css
-storefront/assets/www.handicapmidler.dk/
+storefront/dandomain/assets/*.min.js
+storefront/dandomain/assets/*.min.css
+storefront/dandomain/assets/*.tmp.css
+storefront/dandomain/assets/www.handicapmidler.dk/
 services/inventory-sync/data/
 reference/inventory/*.xml
 tools/reporting/referrals/private/

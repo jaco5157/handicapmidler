@@ -82,19 +82,19 @@ Commands run from the repository root unless a service directory is specified.
 
 ### Build and verification
 
-The workflow runs `devatherock/minify-js:1.0.3` with `directory: storefront/assets`. Both nonempty `javascripts.min.js` and `styles.min.css` must exist before FTP runs. Generated files are ignored and must not be committed.
+The workflow runs `devatherock/minify-js:1.0.3` with `directory: storefront/dandomain/assets`. Both nonempty `javascripts.min.js` and `styles.min.css` must exist before FTP runs. Generated files are ignored and must not be committed.
 
 From the repository root, verify a temporary copy of the three deployment sources so local scratch files are not processed:
 
 ```sh
 asset_check="$(mktemp -d)"
-mkdir -p "$asset_check/storefront/assets"
-cp storefront/assets/javascripts.js storefront/assets/styles.css \
-  storefront/assets/handicapmidler.svg "$asset_check/storefront/assets/"
+mkdir -p "$asset_check/storefront/dandomain/assets"
+cp storefront/dandomain/assets/javascripts.js storefront/dandomain/assets/styles.css \
+  storefront/dandomain/assets/handicapmidler.svg "$asset_check/storefront/dandomain/assets/"
 docker run --rm -v "$asset_check:/github/workspace" -w /github/workspace \
-  -e INPUT_DIRECTORY=storefront/assets devatherock/minify-js:1.0.3
-test -s "$asset_check/storefront/assets/javascripts.min.js"
-test -s "$asset_check/storefront/assets/styles.min.css"
+  -e INPUT_DIRECTORY=storefront/dandomain/assets devatherock/minify-js:1.0.3
+test -s "$asset_check/storefront/dandomain/assets/javascripts.min.js"
+test -s "$asset_check/storefront/dandomain/assets/styles.min.css"
 rm -r "$asset_check"
 ```
 
@@ -102,7 +102,7 @@ Compare output filenames first and hashes only when source content has not inten
 
 ### Production deployment
 
-- **Trigger:** Push to `main` changing `storefront/assets/**` or the deployment workflow, or `workflow_dispatch`.
+- **Trigger:** Push to `main` changing `storefront/dandomain/assets/**` or the deployment workflow, or `workflow_dispatch`.
 - **Destination:** Remote FTP directory `assets/`.
 - **Required secrets:** `ftp_server`, `ftp_username`, and `ftp_password`.
 - **Verification:** Confirm the minification step reports both expected files, the FTP sync succeeds, and the storefront loads the updated assets without browser errors.
@@ -144,7 +144,7 @@ Compare output filenames first and hashes only when source content has not inten
 
 ## CMS snippets
 
-- **Sources:** `storefront/cms-snippets/active/subcats/` and `storefront/cms-snippets/active/templates/`; all 12 required files are listed in the [CMS manifest](CMS-MANIFEST.md).
+- **Sources:** `storefront/dandomain/cms-snippets/active/subcats/` and `storefront/dandomain/cms-snippets/active/templates/`; all 12 required files are listed in the [CMS manifest](CMS-MANIFEST.md).
 - **Trigger/destination:** Manual installation into a verified DanDomain CMS location.
 - **Required access:** DanDomain administrator credentials; do not store them in this repository.
 - **Verification:** Confirm live usage and inspect the affected page at desktop and mobile widths.

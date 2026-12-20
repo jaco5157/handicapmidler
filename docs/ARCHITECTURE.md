@@ -43,11 +43,11 @@ flowchart LR
 
 ### Storefront assets
 
-- **Current path:** `storefront/assets`
+- **Current path:** `storefront/dandomain/assets`
 - **Purpose:** Maintain the JavaScript, CSS and confirmed store logo automatically deployed to the webshop.
 - **Runtime:** GitHub Actions using `devatherock/minify-js:1.0.3` and `SamKirkland/FTP-Deploy-Action@4.2.0`.
-- **Invocation:** A push to `main` changing `storefront/assets/**` or its deployment workflow, or manual workflow dispatch.
-- **Inputs:** `storefront/assets/javascripts.js`, `storefront/assets/styles.css` and `storefront/assets/handicapmidler.svg`.
+- **Invocation:** A push to `main` changing `storefront/dandomain/assets/**` or its deployment workflow, or manual workflow dispatch.
+- **Inputs:** `storefront/dandomain/assets/javascripts.js`, `storefront/dandomain/assets/styles.css` and `storefront/dandomain/assets/handicapmidler.svg`.
 - **Outputs:** `javascripts.min.js`, `styles.min.css` and the unchanged logo, synchronized to the remote `assets/` destination.
 - **Secrets:** GitHub Actions secrets `ftp_server`, `ftp_username`, and `ftp_password`.
 
@@ -87,8 +87,8 @@ flowchart LR
 
 ### CMS snippets
 
-- **Current path:** `storefront/cms-snippets/active`, grouped into `subcats/` and `templates/`.
-- **Review path:** `storefront/cms-snippets/review` for any future required snippets awaiting live-location verification.
+- **Current path:** `storefront/dandomain/cms-snippets/active`, grouped into `subcats/` and `templates/`.
+- **Review path:** `storefront/dandomain/cms-snippets/review` for any future required snippets awaiting live-location verification.
 - **Purpose:** HTML, CSS, and JavaScript manually copied into DanDomain CMS locations.
 - **Invocation:** Manual review and installation in DanDomain; no automated deployment exists.
 - **Inputs/outputs:** Repository snippets are manually copied to their verified DanDomain page, template, or component location.
@@ -98,7 +98,7 @@ flowchart LR
 ### Brand source
 
 - **Current path:** `graphics/handicapmidler.svg`
-- **Deployment copy:** `storefront/assets/handicapmidler.svg`.
+- **Deployment copy:** `storefront/dandomain/assets/handicapmidler.svg`.
 - **Purpose:** Confirmed current store logo; the original and deployment copy are byte-identical.
 - **Deployment:** The existing asset workflow publishes the copy to remote `assets/`; no current logo URL is changed.
 
