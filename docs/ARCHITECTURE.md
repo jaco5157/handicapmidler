@@ -111,7 +111,7 @@ flowchart LR
 
 ## WooCommerce rebuild requirements
 
-DanDomain remains the live shop during the rebuild. The integration deployment choices below are for evaluation on staging.
+See the [WooCommerce migration plan](WOOCOMMERCE-MIGRATION-PLAN.md) for the MVP, cutover, and integration phases.
 
 ### Hosting portability
 
@@ -123,8 +123,3 @@ DanDomain remains the live shop during the rebuild. The integration deployment c
 - Every migrated product with a public canonical URL must keep that exact URL, including the original slug, DanDomain numeric ID, and `p.html` suffix: `https://www.handicapmidler.dk/shop/<name>-<ID>p.html`. For example, `https://www.handicapmidler.dk/shop/gepard-kulfiber-rollator-1073p.html` must serve the same product directly with HTTP 200, not redirect to a new permalink.
 - Capture the original paths from the DanDomain `DIRECT_LINK` export field and verify them against the live catalogue. Store the path and legacy ID separately from the WooCommerce ID and SKU. Do not regenerate the slug when a product is renamed.
 - Before cutover, verify that every retained path resolves to the intended product and that product links, canonical tags, and the sitemap use the retained URLs. Flag missing or conflicting mappings for review. The URL policy for new WooCommerce products is a separate decision.
-
-### Integration deployment to evaluate
-
-- Prototype a product importer in WooCommerce admin that preserves the operator review and dry-run steps. Compare a PHP implementation with an admin UI backed by the existing Python worker, especially for supplier downloads and media processing.
-- Prototype inventory sync as a scheduled WordPress job using the independent supplier feed and a server-driven runner. Compare dry-run results with the existing .NET job and prove that rerunning a snapshot does not restore stock already sold. Keep the external runner as an option if feed access or execution limits are unsuitable.
